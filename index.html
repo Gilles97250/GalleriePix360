@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <title>Horizon 360° — Explorez vos panoramas</title>
+
+    <!-- PWA Meta -->
+    <meta name="description" content="Galerie panoramas 360° immersive, à explorer comme une aventure.">
+    <meta name="theme-color" content="#0b1020">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Horizon 360°">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="Horizon 360°">
+
+    <!-- Apple Touch Icons -->
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png">
+    <link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+
+    <link rel="manifest" href="manifest.json">
+
+    <!-- Police -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Pannellum 360° -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css">
+    <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
+
+    <style>
+        :root {
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --safe-left: env(safe-area-inset-left, 0px);
+            --safe-right: env(safe-area-inset-right, 0px);
+
+            --bg: #0b1020;
+            --bg-2: #11172e;
+            --surface: rgba(255,255,255,0.04);
+            --surface-2: rgba(255,255,255,0.07);
+            --line: rgba(255,255,255,0.09);
+            --text: #f4f6fb;
+            --muted: #9aa3bd;
+
+            --gold: #ffb347;
+            --coral: #ff6b5e;
+            --teal: #34d1bf;
+            --violet: #7c6cff;
+
+            --grad: linear-gradient(120deg, #ff6b5e, #ffb347 55%, #34d1bf);
+            --radius: 22px;
+            --shadow: 0 24px 60px -20px rgba(0,0,0,0.7);
+        }
+
+        * {
+            margin: 0; padding: 0; box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            height: 100%;
+            -webkit-text-size-adjust: 100%;
+        }
+
+        body {
+            background:
+                radial-gradient(1200px 600px at 80% -10%, rgba(124,108,255,0.25), transparent 60%),
+                radial-gradient(900px 500px at 0% 10%, rgba(52,209,191,0.18), transparent 55%),
+                radial-gradient(700px 500px at 50% 120%, rgba(255,107,94,0.18), transparent 60%),
+                var(--bg);
+            background-attachment: fixed;
+        }
+
+        h1, h2, h3, .display { font-family: 'Sora', sans-serif; }
+
+        .wrap {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* ===== TOPBAR ===== */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            padding-top: var(--safe-top);
+            background: rgba(11,16,32,0.65);
+            -webkit-backdrop-filter: blur(18px);
+            backdrop-filter: blur(18px);
+            border-bottom: 1px solid var(--line);
+        }
+        .topbar-inner {
+            display: flex; align-items: center; justify-content: space-between;
+            height: 60px;
+        }
+        .brand { display: flex; align-items: center; gap: 10px; font-family: 'Sora'; font-weight: 700; }
+        .brand .logo {
+            width: 34px; height: 34px; border-radius: 10px;
+            background: var(--grad);
+            display: grid; place-items: center; font-size: 18px;
+            box-shadow: 0 6px 18px -4px rgba(255,107,94,0.6);
+        }
+        .brand small { display: block; font-size: 0.65rem; color: var(--muted); font-weight: 500; letter-spacing: 0.04em; }
+        .topbar-actions { display: flex; gap: 8px; }
+
+        .icon-btn {
+            width: 40px; height: 40px; border-radius: 12px;
+            border: 1px solid var(--line);
+            background: var(--surface);
+            color: var(--text); font-size: 1.15rem; cursor: pointer;
+            display: grid; place-items: center;
+            transition: transform .15s, background .2s, border-color .2s;
+        }
+        .icon-btn:active { transform: scale(.92); background: var(--surface-2); }
+
+        /* ===== HERO ===== */
+        .hero {
+            padding: 64px 0 40px;
+            text-align: center;
+            position: relative;
+        }
+        .eyebrow {
+            display: inline-flex; align-items: center; gap: 8px;
+            font-size: 0.72rem; font-weight: 600; letter-spacing: 0.18em;
+            text-transform: uppercase; color: var(--teal);
+            padding: 7px 14px; border-radius: 999px;
+            background: var(--surface); border: 1px solid var(--line);
+            margin-bottom: 22px;
+        }
+        .hero h1 {
+            font-size: clamp(2.2rem, 7vw, 4.2rem);
+            font-weight: 800; line-height: 1.04; letter-spacing: -0.02em;
+        }
+        .hero h1 .grad {
+            background: var(--grad);
+            -webkit-background-clip: text; background-clip: text;
+            -webkit-text-fill-color: transparent; color: transparent;
+        }
+        .hero p {
+            margin: 20px auto 0; max-width: 560px;
+            color: var(--muted); font-size: clamp(1rem, 2.5vw, 1.15rem); line-height: 1.6;
+        }
+        .hero-cta {
+            margin-top: 30px;
+            display: inline-flex; align-items: center; gap: 10px;
+        }
+
+        .btn-primary {
+            display: inline-flex; align-items: center; gap: 10px;
+            padding: 15px 30px; border: none; border-radius: 14px;
+            background: var(--grad); color: #14100c;
+            font-family: 'Sora'; font-weight: 700; font-size: 1rem; cursor: pointer;
+            box-shadow: 0 16px 36px -12px rgba(255,107,94,0.7);
+            transition: transform .15s, box-shadow .2s;
+        }
+        .btn-primary:active { transform: scale(.96); }
+        .btn-ghost {
+            padding: 15px 24px; border-radius: 14px; cursor: pointer;
+            background: var(--surface); border: 1px solid var(--line);
+            color: var(--text); font-family: 'Sora'; font-weight: 600; font-size: 0.95rem;
+            transition: background .2s;
+        }
+        .btn-ghost:active { background: var(--surface-2); }
+
+        /* ===== STATS ===== */
+        .stats {
+            display: flex; justify-content: center; gap: 14px; flex-wrap: wrap;
+            margin-top: 46px;
+        }
+        .stat {
+            padding: 16px 26px; border-radius: 16px;
+            background: var(--surface); border: 1px solid var(--line);
+            min-width: 120px;
+        }
+        .stat b { font-family: 'Sora'; font-size: 1.6rem; display: block; }
+        .stat span { color: var(--muted); font-size: 0.78rem; }
+
+        /* ===== CHAPTERS ===== */
+        .chapter {
+            padding: 36px 0;
+            border-top: 1px solid var(--line);
+        }
+        .chapter-head { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; }
+        .chapter-num {
+            width: 46px; height: 46px; border-radius: 14px; flex-shrink: 0;
+            background: var(--surface-2); border: 1px solid var(--line);
+            display: grid; place-items: center;
+            font-family: 'Sora'; font-weight: 800; color: var(--gold); font-size: 1.1rem;
+        }
+        .chapter-head h2 { font-size: 1.4rem; font-weight: 700; }
+        .chapter-head p { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
+
+        /* ===== DROP ZONE ===== */
+        .drop-zone {
+            border: 2px dashed rgba(255,179,71,0.4);
+            border-radius: var(--radius);
+            padding: 44px 24px;
+            text-align: center; cursor: pointer;
+            background: var(--surface);
+            transition: border-color .3s, background .3s, transform .2s;
+        }
+        .drop-zone:active, .drop-zone.dragover {
+            border-color: var(--gold);
+            background: rgba(255,179,71,0.06);
+            transform: scale(1.005);
+        }
+        .drop-zone .dz-icon {
+            width: 70px; height: 70px; margin: 0 auto 16px;
+            border-radius: 20px; background: var(--grad);
+            display: grid; place-items: center; font-size: 32px;
+            box-shadow: 0 14px 30px -10px rgba(255,107,94,0.6);
+        }
+        .drop-zone h3 { font-size: 1.2rem; margin-bottom: 6px; }
+        .drop-zone .dz-hint { color: var(--muted); font-size: 0.85rem; }
+        .drop-zone input[type="file"] { display: none; }
+
+        /* ===== TOOLBAR ===== */
+        .toolbar {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 18px;
+        }
+        .toolbar .count { color: var(--muted); font-size: 0.9rem; }
+        .btn-danger-sm {
+            padding: 8px 14px; background: transparent; color: var(--coral);
+            border: 1px solid rgba(255,107,94,0.5); border-radius: 10px;
+            font-size: 0.82rem; cursor: pointer; transition: background .2s, color .2s;
+        }
+        .btn-danger-sm:active { background: var(--coral); color: #fff; }
+
+        /* ===== GALLERY ===== */
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 18px;
+        }
+        .gallery-item {
+            position: relative; border-radius: var(--radius); overflow: hidden;
+            cursor: pointer; aspect-ratio: 2 / 1;
+            background: var(--bg-2); border: 1px solid var(--line);
+            transition: transform .25s, box-shadow .25s;
+        }
+        .gallery-item:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+        .gallery-item:active { transform: scale(.98); }
+        .gallery-item img {
+            width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none;
+            transition: transform .5s;
+        }
+        .gallery-item:hover img { transform: scale(1.06); }
+        .gallery-item .overlay {
+            position: absolute; inset: 0;
+            display: flex; flex-direction: column; justify-content: flex-end;
+            padding: 16px;
+            background: linear-gradient(transparent 40%, rgba(7,10,22,0.92));
+        }
+        .gallery-item .overlay h3 { font-size: 1rem; font-weight: 600; }
+        .gallery-item .overlay .meta { font-size: 0.72rem; color: #b9c0d6; margin-top: 3px; }
+        .gallery-item .badge {
+            position: absolute; top: 12px; right: 12px;
+            background: rgba(7,10,22,0.6); border: 1px solid var(--line);
+            padding: 4px 10px; border-radius: 999px;
+            font-size: 0.65rem; font-weight: 700; letter-spacing: 0.05em;
+            -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+        }
+        .gallery-item .play {
+            position: absolute; inset: 0; display: grid; place-items: center;
+            opacity: 0; transition: opacity .25s;
+        }
+        .gallery-item:hover .play { opacity: 1; }
+        .gallery-item .play span {
+            width: 56px; height: 56px; border-radius: 50%;
+            background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3);
+            -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+            display: grid; place-items: center; font-size: 1.3rem;
+        }
+        .gallery-item .btn-delete {
+            position: absolute; top: 12px; left: 12px;
+            width: 30px; height: 30px; border-radius: 50%;
+            background: rgba(7,10,22,0.6); border: 1px solid var(--line);
+            color: var(--coral); font-size: 0.9rem; cursor: pointer;
+            display: grid; place-items: center;
+            -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+        }
+        .gallery-item .btn-delete:active { background: var(--coral); color: #fff; }
+
+        .empty-state {
+            grid-column: 1 / -1; text-align: center; padding: 40px 16px;
+            color: var(--muted); border: 1px dashed var(--line); border-radius: var(--radius);
+        }
+        .empty-state .icon { font-size: 2.6rem; margin-bottom: 10px; }
+
+        /* ===== FOOTER ===== */
+        footer {
+            border-top: 1px solid var(--line);
+            padding: 36px 0 calc(40px + var(--safe-bottom));
+            text-align: center; color: var(--muted); font-size: 0.82rem;
+        }
+        footer .brand { justify-content: center; margin-bottom: 8px; }
+
+        /* ===== VIEWER ===== */
+        .viewer-modal {
+            display: none; position: fixed; inset: 0;
+            background: #000; z-index: 1000;
+        }
+        .viewer-modal.active { display: block; }
+        .viewer-header {
+            position: absolute; top: 0; left: 0; right: 0; z-index: 1001;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 12px 16px; padding-top: calc(12px + var(--safe-top));
+            background: linear-gradient(rgba(0,0,0,0.75), transparent);
+            pointer-events: none;
+        }
+        .viewer-header > * { pointer-events: auto; }
+        .viewer-title { font-family: 'Sora'; font-weight: 600; font-size: 0.95rem; text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
+        .close-btn {
+            width: 40px; height: 40px; border-radius: 12px;
+            background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.2);
+            color: #fff; font-size: 1.1rem; cursor: pointer;
+            -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+        }
+        .close-btn:active { background: rgba(255,255,255,0.3); }
+        #panorama { width: 100%; height: 100%; touch-action: none; }
+        .viewer-hint {
+            position: absolute; bottom: calc(20px + var(--safe-bottom)); left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.6); padding: 8px 16px; border-radius: 14px;
+            font-size: 0.8rem; color: #ddd; white-space: nowrap;
+            -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+            z-index: 1001; pointer-events: none; transition: opacity 1s;
+        }
+        .viewer-hint.hidden { opacity: 0; }
+
+        /* ===== TOAST ===== */
+        .toast {
+            position: fixed; bottom: calc(24px + var(--safe-bottom)); left: 50%;
+            transform: translateX(-50%) translateY(80px);
+            background: var(--teal); color: #062018;
+            padding: 12px 22px; border-radius: 12px; font-weight: 600; font-size: 0.85rem;
+            z-index: 2000; opacity: 0; transition: all .3s; white-space: nowrap;
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+        .toast.error { background: var(--coral); color: #2a0d0a; }
+
+        /* ===== OFFLINE ===== */
+        .offline-badge {
+            display: none; position: fixed; top: calc(8px + var(--safe-top)); left: 50%;
+            transform: translateX(-50%);
+            background: var(--gold); color: #2a1a05; padding: 5px 14px; border-radius: 999px;
+            font-size: 0.7rem; font-weight: 700; z-index: 3000;
+        }
+        .offline-badge.visible { display: block; }
+
+        /* ===== INSTALL BANNER ===== */
+        .install-banner {
+            display: none; position: fixed; bottom: calc(16px + var(--safe-bottom));
+            left: 16px; right: 16px;
+            background: var(--bg-2); border: 1px solid var(--line); border-radius: 18px;
+            padding: 14px 16px; z-index: 999; gap: 12px; align-items: center;
+            -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+            box-shadow: var(--shadow);
+        }
+        .install-banner.visible { display: flex; }
+        .install-banner .install-icon { font-size: 1.8rem; }
+        .install-banner .install-text { flex: 1; font-size: 0.82rem; line-height: 1.35; color: var(--muted); }
+        .install-banner .install-text strong { color: var(--text); display: block; font-size: 0.9rem; }
+        .install-close {
+            width: 30px; height: 30px; border-radius: 50%; border: none;
+            background: var(--surface-2); color: var(--muted); cursor: pointer;
+        }
+
+        @media (max-width: 520px) {
+            .gallery { grid-template-columns: 1fr; }
+            .hero { padding: 40px 0 24px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+    <div class="wrap topbar-inner">
+        <div class="brand">
+            <span class="logo">🧭</span>
+            <span>Horizon 360°<small>EXPLOREZ VOS PANORAMAS</small></span>
+        </div>
+        <div class="topbar-actions">
+            <button class="icon-btn" id="btnUpload" title="Ajouter">＋</button>
+            <button class="icon-btn" id="btnClear" title="Tout supprimer">🗑</button>
+        </div>
+    </div>
+</div>
+
+<!-- HERO -->
+<section class="hero wrap">
+    <span class="eyebrow">✦ Votre expédition visuelle</span>
+    <h1>Transformez vos images<br>en <span class="grad">aventures à 360°</span></h1>
+    <p>Téléversez vos panoramas équirectangulaires et plongez dans chaque scène. Glissez, tournez, explorez — comme si vous y étiez.</p>
+    <div class="hero-cta">
+        <button class="btn-primary" id="btnBrowse">🧳 Commencer l'exploration</button>
+        <button class="btn-ghost" id="btnScrollGallery">Voir la galerie</button>
+    </div>
+    <div class="stats">
+        <div class="stat"><b id="statCount">0</b><span>Panoramas</span></div>
+        <div class="stat"><b id="statSize">0 Mo</b><span>Stockés</span></div>
+        <div class="stat"><b>360°</b><span>Immersion</span></div>
+    </div>
+</section>
+
+<!-- CHAPITRE 1 : DÉCOLLAGE -->
+<section class="wrap chapter">
+    <div class="chapter-head">
+        <div class="chapter-num">01</div>
+        <div><h2>Décollage</h2><p>Ajoutez vos premières images au bagage</p></div>
+    </div>
+    <div class="drop-zone" id="dropZone">
+        <div class="dz-icon">📸</div>
+        <h3>Glissez vos panoramas ici</h3>
+        <p class="dz-hint">JPG · PNG · WebP — Ratio 2:1 — Max 50 Mo par image</p>
+        <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" multiple>
+    </div>
+</section>
+
+<!-- CHAPITRE 2 : EXPÉDITION -->
+<section class="wrap chapter" id="gallerySection">
+    <div class="chapter-head">
+        <div class="chapter-num">02</div>
+        <div><h2>Votre expédition</h2><p>Chaque image est un nouveau territoire à explorer</p></div>
+    </div>
+    <div class="toolbar" id="toolbar" style="display:none;">
+        <span class="count" id="countLabel">0 panorama(s)</span>
+        <button class="btn-danger-sm" id="btnClear2">🗑 Tout supprimer</button>
+    </div>
+    <div class="gallery" id="gallery">
+        <div class="empty-state" id="emptyState">
+            <div class="icon">🗺️</div>
+            <p>Votre carte est encore vierge.<br>Ajoutez des panoramas pour commencer l'aventure.</p>
+        </div>
+    </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+    <div class="wrap">
+        <div class="brand"><span class="logo">🧭</span><span>Horizon 360°</span></div>
+        <p>100% hors ligne · Vos images ne quittent jamais votre appareil.</p>
+    </div>
+</footer>
+
+<!-- VIEWER -->
+<div class="viewer-modal" id="viewerModal">
+    <div class="viewer-header">
+        <span class="viewer-title" id="viewerTitle"></span>
+        <button class="close-btn" id="btnCloseViewer">✕</button>
+    </div>
+    <div id="panorama"></div>
+    <div class="viewer-hint" id="viewerHint">Glissez pour naviguer · Pincez pour zoomer</div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- OFFLINE -->
+<div class="offline-badge" id="offlineBadge">Hors ligne</div>
+
+<!-- INSTALL BANNER -->
+<div class="install-banner" id="installBanner">
+    <span class="install-icon">📲</span>
+    <div class="install-text">
+        <strong>Installer l'app</strong>
+        Appuyez sur <b>Partager</b> puis <b>Sur l'écran d'accueil</b>
+    </div>
+    <button class="install-close" id="btnDismissInstall">✕</button>
+</div>
+
+<script>
+// ============================================================
+// INDEXEDDB
+// ============================================================
+const DB_NAME = 'gallery360', DB_VERSION = 1, STORE_NAME = 'panoramas';
+
+function openDB() {
+    return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME))
+                db.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+async function dbAdd(pano) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const req = tx.objectStore(STORE_NAME).add(pano);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+async function dbGetAll() {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const req = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+async function dbDelete(id) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const req = db.transaction(STORE_NAME, 'readwrite').objectStore(STORE_NAME).delete(id);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+    });
+}
+async function dbClear() {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const req = db.transaction(STORE_NAME, 'readwrite').objectStore(STORE_NAME).clear();
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+    });
+}
+
+// ============================================================
+// ÉTAT
+// ============================================================
+let panoramas = [];
+let viewer = null;
+let objectUrlCache = new Map();
+
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const gallery = document.getElementById('gallery');
+const emptyState = document.getElementById('emptyState');
+const toolbar = document.getElementById('toolbar');
+const countLabel = document.getElementById('countLabel');
+const toastEl = document.getElementById('toast');
+const offlineBadge = document.getElementById('offlineBadge');
+
+// ============================================================
+// INIT
+// ============================================================
+async function init() {
+    try {
+        panoramas = await dbGetAll();
+        panoramas.forEach(p => objectUrlCache.set(p.id, URL.createObjectURL(p.blob)));
+    } catch (e) { console.warn('IndexedDB unavailable:', e); }
+    renderGallery();
+    registerServiceWorker();
+    detectStandalone();
+}
+
+function registerServiceWorker() {
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js')
+            .then(reg => console.log('SW registered:', reg.scope))
+            .catch(err => console.warn('SW registration failed:', err));
+    }
+}
+
+function detectStandalone() {
+    const standalone = window.navigator.standalone ||
+        window.matchMedia('(display-mode: standalone)').matches;
+    if (!standalone) {
+        setTimeout(() => {
+            if (!localStorage.getItem('install_dismissed'))
+                document.getElementById('installBanner').classList.add('visible');
+        }, 5000);
+    }
+}
+document.getElementById('btnDismissInstall').addEventListener('click', () => {
+    document.getElementById('installBanner').classList.remove('visible');
+    localStorage.setItem('install_dismissed', '1');
+});
+
+// ============================================================
+// OFFLINE
+// ============================================================
+function updateOnlineStatus() { offlineBadge.classList.toggle('visible', !navigator.onLine); }
+window.addEventListener('online', updateOnlineStatus);
+window.addEventListener('offline', updateOnlineStatus);
+updateOnlineStatus();
+
+// ============================================================
+// UPLOAD
+// ============================================================
+document.getElementById('btnUpload').addEventListener('click', () => fileInput.click());
+document.getElementById('btnBrowse').addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', (e) => { handleFiles(e.target.files); fileInput.value = ''; });
+dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', (e) => {
+    e.preventDefault(); dropZone.classList.remove('dragover'); handleFiles(e.dataTransfer.files);
+});
+document.getElementById('btnScrollGallery').addEventListener('click', () =>
+    document.getElementById('gallerySection').scrollIntoView({ behavior: 'smooth' }));
+
+async function handleFiles(files) {
+    const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    const maxSize = 50 * 1024 * 1024;
+    let added = 0;
+    for (const file of files) {
+        if (!validTypes.includes(file.type)) { showToast(`"${file.name}" ignoré — format non supporté`, 'error'); continue; }
+        if (file.size > maxSize) { showToast(`"${file.name}" ignoré — trop volumineux (>50 Mo)`, 'error'); continue; }
+        const title = file.name.replace(/\.[^.]+$/, '');
+        const record = { title, blob: file, size: file.size, dateAdded: Date.now() };
+        try {
+            const id = await dbAdd(record);
+            record.id = id;
+            panoramas.push(record);
+            objectUrlCache.set(id, URL.createObjectURL(file));
+            added++;
+        } catch (e) { showToast(`Erreur de stockage pour "${file.name}"`, 'error'); }
+    }
+    if (added > 0) { renderGallery(); showToast(`${added} image(s) ajoutée(s)`); }
+}
+
+// ============================================================
+// RENDU
+// ============================================================
+function renderGallery() {
+    gallery.querySelectorAll('.gallery-item').forEach(el => el.remove());
+
+    // Stats
+    document.getElementById('statCount').textContent = panoramas.length;
+    const totalBytes = panoramas.reduce((s, p) => s + (p.size || 0), 0);
+    document.getElementById('statSize').textContent = (totalBytes / 1048576).toFixed(1) + ' Mo';
+
+    if (panoramas.length === 0) {
+        emptyState.style.display = ''; toolbar.style.display = 'none'; return;
+    }
+    emptyState.style.display = 'none'; toolbar.style.display = 'flex';
+    countLabel.textContent = `${panoramas.length} panorama(s)`;
+
+    panoramas.forEach(pano => {
+        const item = document.createElement('div');
+        item.className = 'gallery-item';
+        item.innerHTML = `
+            <img src="${objectUrlCache.get(pano.id)}" alt="${pano.title}" loading="lazy">
+            <span class="badge">360°</span>
+            <button class="btn-delete" data-id="${pano.id}">✕</button>
+            <div class="play"><span>▶</span></div>
+            <div class="overlay">
+                <h3>${pano.title}</h3>
+                <span class="meta">${formatSize(pano.size)} · ${formatDate(pano.dateAdded)}</span>
+            </div>`;
+        item.addEventListener('click', (e) => {
+            if (e.target.closest('.btn-delete')) return;
+            openViewer(pano.id);
+        });
+        gallery.appendChild(item);
+    });
+
+    gallery.querySelectorAll('.btn-delete').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+            e.stopPropagation(); await deletePanorama(parseInt(btn.dataset.id));
+        });
+    });
+}
+
+// ============================================================
+// SUPPRESSION
+// ============================================================
+async function deletePanorama(id) {
+    try { await dbDelete(id); } catch (e) {}
+    if (objectUrlCache.has(id)) { URL.revokeObjectURL(objectUrlCache.get(id)); objectUrlCache.delete(id); }
+    panoramas = panoramas.filter(p => p.id !== id);
+    renderGallery();
+    showToast('Panorama supprimé');
+}
+function clearAll() {
+    if (!confirm('Supprimer tous les panoramas ?')) return;
+    dbClear().catch(() => {});
+    objectUrlCache.forEach(url => URL.revokeObjectURL(url));
+    objectUrlCache.clear();
+    panoramas = [];
+    renderGallery();
+    showToast('Galerie vidée');
+}
+document.getElementById('btnClear').addEventListener('click', clearAll);
+document.getElementById('btnClear2').addEventListener('click', clearAll);
+
+// ============================================================
+// VIEWER
+// ============================================================
+function openViewer(id) {
+    const pano = panoramas.find(p => p.id === id);
+    if (!pano) return;
+    const modal = document.getElementById('viewerModal');
+    modal.classList.add('active');
+    document.getElementById('viewerTitle').textContent = pano.title;
+    const hint = document.getElementById('viewerHint');
+    hint.classList.remove('hidden');
+    setTimeout(() => hint.classList.add('hidden'), 4000);
+    document.body.style.overflow = 'hidden';
+    if (viewer) viewer.destroy();
+    viewer = pannellum.viewer('panorama', {
+        type: 'equirectangular',
+        panorama: objectUrlCache.get(id),
+        autoLoad: true, autoRotate: -2,
+        showZoomCtrl: true, showFullscreenCtrl: false, compass: false,
+        hfov: 110, minHfov: 50, maxHfov: 120, pitch: 0, yaw: 0,
+        friction: 0.15, draggable: true
+    });
+}
+function closeViewer() {
+    document.getElementById('viewerModal').classList.remove('active');
+    document.body.style.overflow = '';
+    if (viewer) { viewer.destroy(); viewer = null; }
+}
+document.getElementById('btnCloseViewer').addEventListener('click', closeViewer);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeViewer(); });
+
+// ============================================================
+// UTILITAIRES
+// ============================================================
+function formatSize(b) {
+    if (b < 1024) return b + ' o';
+    if (b < 1048576) return (b / 1024).toFixed(0) + ' Ko';
+    return (b / 1048576).toFixed(1) + ' Mo';
+}
+function formatDate(ts) {
+    if (!ts) return '';
+    return new Date(ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+}
+function showToast(msg, type = 'success') {
+    toastEl.textContent = msg;
+    toastEl.className = 'toast show' + (type === 'error' ? ' error' : '');
+    clearTimeout(toastEl._timer);
+    toastEl._timer = setTimeout(() => toastEl.classList.remove('show'), 2500);
+}
+
+init();
+</script>
+
+</body>
+</html>
